@@ -1,0 +1,111 @@
+-- 🔹 1. CREATE TABLE
+CREATE TABLE churn_data (
+    CustomerID VARCHAR(20),
+    Gender VARCHAR(10),
+    SeniorCitizen INT,
+    Tenure INT,
+    Contract VARCHAR(50),
+    MonthlyCharges DECIMAL(10,2),
+    PaymentMethod VARCHAR(50),
+    InternetService VARCHAR(50),
+    Churn VARCHAR(10)
+);
+
+-- 🔹 2. DATA CLEANING
+SELECT *,
+    CASE 
+        WHEN Tenure <= 12 THEN '0-1 Year'
+        WHEN Tenure <= 24 THEN '1-2 Years'
+        ELSE '2+ Years'
+    END AS TenureGroup,
+    
+    CASE 
+        WHEN Churn = 'Yes' THEN 1
+        ELSE 0
+    END AS ChurnFlag
+INTO churn_cleaned
+FROM churn_data;
+
+
+-- 🔹 3. KPI CALCULATIONS
+
+-- Total Customers
+SELECT COUNT(*) AS Total_Customers
+FROM churn_cleaned;
+
+-- Total Churned
+SELECT COUNT(*) AS Total_Churned
+FROM churn_cleaned
+WHERE Churn = 'Yes';
+
+-- Churn Rate
+SELECT 
+    COUNT(CASE WHEN Churn = 'Yes' THEN 1 END) * 100.0 / COUNT(*) AS Churn_Rate
+FROM churn_cleaned;
+
+-- Retention Rate
+SELECT 
+    100 - (COUNT(CASE WHEN Churn = 'Yes' THEN 1 END) * 100.0 / COUNT(*)) AS Retention_Rate
+FROM churn_cleaned;
+
+
+-- 🔹 4. EXPLORATORY ANALYSIS
+
+-- Churn by Contract
+SELECT 
+    Contract,
+    COUNT(*) AS Total_Customers,
+    SUM(ChurnFlag) AS Churned_Customers,
+    ROUND(SUM(ChurnFlag) * 100.0 / COUNT(*), 2) AS Churn_Rate
+FROM churn_cleaned
+GROUP BY Contract
+ORDER BY Churn_Rate DESC;
+
+-- Churn by Tenure Group
+SELECT 
+    TenureGroup,
+    COUNT(*) AS Total_Customers,
+    SUM(ChurnFlag) AS Churned_Customers,
+    ROUND(SUM(ChurnFlag) * 100.0 / COUNT(*), 2) AS Churn_Rate
+FROM churn_cleaned
+GROUP BY TenureGroup
+ORDER BY Churn_Rate DESC;
+
+-- Churn by Payment Method
+SELECT 
+    PaymentMethod,
+    COUNT(*) AS Total_Customers,
+    SUM(ChurnFlag) AS Churned_Customers,
+    ROUND(SUM(ChurnFlag) * 100.0 / COUNT(*), 2) AS Churn_Rate
+FROM churn_cleaned
+GROUP BY PaymentMethod
+ORDER BY Churn_Rate DESC;
+
+-- Monthly Charges vs Churn
+SELECT 
+    Churn,
+    AVG(MonthlyCharges) AS Avg_Monthly_Charges
+FROM churn_cleaned
+GROUP BY Churn;
+
+
+-- 🔹 5. HIGH-RISK CUSTOMER SEGMENT
+
+SELECT *
+FROM churn_cleaned
+WHERE Contract = 'Month-to-month'
+AND Tenure <= 12
+AND MonthlyCharges > 80;
+
+
+-- 🔹 6. SUMMARY INSIGHTS TABLE (FOR DASHBOARD)
+
+SELECT 
+    Contract,
+    TenureGroup,
+    COUNT(*) AS Total_Customers,
+    SUM(ChurnFlag) AS Churned_Customers,
+    ROUND(SUM(ChurnFlag) * 100.0 / COUNT(*), 2) AS Churn_Rate
+FROM churn_cleaned
+GROUP BY Contract, TenureGroup
+ORDER BY Churn_Rate DESC;
